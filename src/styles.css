@@ -1,0 +1,385 @@
+@import "tailwindcss";
+
+:root {
+  color: #f7f0dc;
+  background: #16120d;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  --ink: #16120d;
+  --paper: #f7f0dc;
+  --muted: #b9aa84;
+  --panel: rgba(38, 29, 19, 0.78);
+  --line: rgba(247, 240, 220, 0.16);
+  --accent: #ffcf48;
+  --danger: #ff7a59;
+  --green: #93d6a1;
+  --blue: #87bfff;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at 12% 14%, rgba(255, 207, 72, 0.26), transparent 30rem),
+    radial-gradient(circle at 90% 8%, rgba(135, 191, 255, 0.18), transparent 26rem),
+    linear-gradient(135deg, #16120d 0%, #24170e 52%, #0f1411 100%);
+}
+
+button,
+input,
+select,
+a {
+  font: inherit;
+}
+
+button,
+a {
+  min-height: 2.5rem;
+}
+
+button {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+  font-weight: 700;
+  padding: 0.72rem 1rem;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+a {
+  color: inherit;
+}
+
+.app-shell {
+  width: min(1180px, calc(100% - 2rem));
+  margin: 0 auto;
+  padding: 2rem 0 4rem;
+}
+
+.hero-panel,
+.panel,
+.radar-section,
+.issue-card,
+.empty-radar {
+  border: 1px solid var(--line);
+  background: var(--panel);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.28);
+  backdrop-filter: blur(18px);
+}
+
+.hero-panel {
+  position: relative;
+  overflow: hidden;
+  border-radius: 2rem;
+  padding: clamp(2rem, 5vw, 5rem);
+}
+
+.hero-panel::after {
+  content: '';
+  position: absolute;
+  inset: auto -5rem -9rem auto;
+  width: 23rem;
+  height: 23rem;
+  border: 1px solid rgba(255, 207, 72, 0.35);
+  border-radius: 45% 55% 42% 58%;
+  transform: rotate(-18deg);
+}
+
+.eyebrow {
+  margin: 0 0 0.75rem;
+  color: var(--accent);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin-top: 0;
+}
+
+h1 {
+  max-width: 850px;
+  font-size: clamp(3rem, 8vw, 7rem);
+  line-height: 0.9;
+  letter-spacing: -0.07em;
+}
+
+h2 {
+  margin-bottom: 0.4rem;
+  font-size: clamp(1.6rem, 3vw, 2.4rem);
+  letter-spacing: -0.04em;
+}
+
+.hero-panel > p {
+  max-width: 680px;
+  color: var(--muted);
+  font-size: 1.2rem;
+  line-height: 1.7;
+}
+
+.hero-stats,
+.control-grid,
+.filter-panel,
+.issue-grid {
+  display: grid;
+  gap: 1rem;
+}
+
+.hero-stats {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-top: 2rem;
+}
+
+.hero-stats div {
+  border-top: 1px solid var(--line);
+  padding-top: 1rem;
+}
+
+.hero-stats strong {
+  display: block;
+  color: var(--accent);
+  font-size: 2.5rem;
+  line-height: 1;
+}
+
+.hero-stats span,
+.repo-pill span,
+.issue-meta,
+.reason-row,
+.empty-copy,
+.loading-copy {
+  color: var(--muted);
+}
+
+.control-grid {
+  grid-template-columns: 1.2fr 0.8fr;
+  margin: 1rem 0;
+}
+
+.panel,
+.radar-section {
+  border-radius: 1.5rem;
+  padding: 1.25rem;
+}
+
+.repo-form label {
+  display: block;
+  margin-bottom: 0.65rem;
+  font-weight: 800;
+}
+
+.repo-form-row,
+.issue-actions,
+.panel-heading,
+.radar-heading,
+.repo-pill {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.repo-form-row input,
+.filter-panel input,
+.filter-panel select {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(247, 240, 220, 0.08);
+  color: var(--paper);
+  outline: none;
+  padding: 0.8rem 1rem;
+}
+
+.repo-form-row input::placeholder,
+.filter-panel input::placeholder {
+  color: rgba(247, 240, 220, 0.45);
+}
+
+.repo-form-row button {
+  white-space: nowrap;
+}
+
+.form-error,
+.error-stack {
+  color: var(--danger);
+}
+
+.repo-list,
+.saved-list {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.repo-pill {
+  justify-content: space-between;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  padding: 0.8rem;
+}
+
+.repo-pill strong,
+.repo-pill span {
+  display: block;
+}
+
+.repo-pill button {
+  display: inline-grid;
+  place-items: center;
+  width: 2.5rem;
+  padding: 0;
+}
+
+.panel-heading,
+.radar-heading {
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+
+.saved-list {
+  padding-left: 1.1rem;
+}
+
+.saved-list li {
+  margin-bottom: 0.7rem;
+}
+
+.saved-list a,
+.saved-list span {
+  display: block;
+}
+
+.saved-list a {
+  color: var(--accent);
+  font-weight: 800;
+}
+
+.ghost-button,
+.issue-actions button,
+.issue-actions a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  text-decoration: none;
+}
+
+.filter-panel {
+  grid-template-columns: 1.4fr repeat(5, minmax(0, 1fr));
+  margin-bottom: 1rem;
+}
+
+.filter-panel select option {
+  color: var(--ink);
+}
+
+.empty-radar {
+  border-radius: 1.25rem;
+  margin: 1rem 0;
+  padding: 2rem;
+}
+
+.issue-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.issue-card {
+  border-radius: 1.25rem;
+  padding: 1.1rem;
+}
+
+.issue-card-topline,
+.issue-meta,
+.reason-row,
+.label-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.issue-card-topline {
+  justify-content: space-between;
+  color: var(--green);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.issue-card h3 {
+  margin: 0.75rem 0;
+  font-size: 1.35rem;
+  line-height: 1.1;
+}
+
+.issue-card p {
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+.issue-label,
+.reason-row span {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(255, 207, 72, 0.12);
+  color: var(--accent);
+  font-size: 0.78rem;
+  padding: 0.34rem 0.58rem;
+}
+
+.issue-meta {
+  margin: 0.9rem 0;
+  font-size: 0.86rem;
+}
+
+.reason-row span {
+  background: rgba(147, 214, 161, 0.1);
+  color: var(--green);
+}
+
+.issue-actions {
+  flex-wrap: wrap;
+  margin-top: 1rem;
+}
+
+.issue-actions a {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 0.72rem 1rem;
+}
+
+@media (max-width: 900px) {
+  .control-grid,
+  .issue-grid,
+  .filter-panel {
+    grid-template-columns: 1fr;
+  }
+
+  .hero-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .repo-form-row,
+  .panel-heading,
+  .radar-heading {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}
