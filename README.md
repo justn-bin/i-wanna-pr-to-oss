@@ -5,11 +5,12 @@ A lightweight OSS contribution radar for people who want to stop wandering GitHu
 ## What It Does
 
 - Registers public GitHub repositories by `owner/repo` or GitHub URL.
-- Fetches open public issues from registered repos.
+- Fetches up to three pages of open public issues per registered repo, following GitHub REST pagination (`Link` header) while staying gentle on unauthenticated rate limits.
 - Filters out pull requests returned by GitHub issue endpoints.
 - Ranks issues with contribution-friendly signals like `good first issue`, `help wanted`, recent activity, no assignee, and low comments.
 - Filters by language, label, repo, recent activity, and search text.
 - Saves and hides issues locally with `localStorage`.
+- Shows repo-level fetch feedback in the registered repo list (loading, fetched issue candidate count, or repo-specific fetch error).
 - Opens the original issue on GitHub.
 
 ## Stack
@@ -45,7 +46,7 @@ bun run e2e
 
 ## GitHub API Limits
 
-v0.1 calls the public GitHub REST API directly from the browser without login. That keeps the app lightweight, but unauthenticated users can hit GitHub rate limits. If that becomes a real product constraint, the next step is a small backend or Next.js migration for protected tokens and server-side caching.
+v0.1 calls the public GitHub REST API directly from the browser without login, including paginated issue reads via response `Link` headers. It caps issue fetching at three pages per repo so the app stays lightweight and avoids burning unauthenticated rate limits too aggressively. If API limits become a real product constraint, the next step is a small backend or Next.js migration for protected tokens and server-side caching.
 
 ## Scope
 
