@@ -2,6 +2,7 @@ import type { Issue, Repository } from '../../types/domain'
 import { githubIssuesSchema, githubRepoSchema, mapIssue, mapRepository } from '../schemas/github'
 
 const githubBaseUrl = 'https://api.github.com'
+const githubIssuePageLimit = 3
 
 export class GitHubApiError extends Error {
   constructor(
@@ -19,21 +20,38 @@ export async function validateRepository(owner: string, name: string): Promise<R
 }
 
 export async function fetchRepositoryIssues(repository: Repository): Promise<Issue[]> {
-  const url = new URL(`${githubBaseUrl}/repos/${repository.owner}/${repository.name}/issues`)
-  url.searchParams.set('state', 'open')
-  url.searchParams.set('assignee', 'none')
-  url.searchParams.set('sort', 'updated')
-  url.searchParams.set('direction', 'desc')
-  url.searchParams.set('per_page', '100')
+  const initialUrl = new URL(`${githubBaseUrl}/repos/${repository.owner}/${repository.name}/issues`)
+  initialUrl.searchParams.set('state', 'open')
+  initialUrl.searchParams.set('assignee', 'none')
+  initialUrl.searchParams.set('sort', 'updated')
+  initialUrl.searchParams.set('direction', 'desc')
+  initialUrl.searchParams.set('per_page', '100')
 
-  const response = await request(url.toString())
-  return githubIssuesSchema
-    .parse(response)
-    .map((issue) => mapIssue(issue, repository))
-    .filter((issue) => !issue.isPullRequest)
+  const issues: Issue[] = []
+  let nextPageUrl: string | null = initialUrl.toString()
+  let fetchedPages = 0
+
+  while (nextPageUrl && fetchedPages < githubIssuePageLimit) {
+    const response = await requestResponse(nextPageUrl)
+    const pageIssues = githubIssuesSchema.parse(await response.json())
+
+    issues.push(
+      ...pageIssues.map((issue) => mapIssue(issue, repository)).filter((issue) => !issue.isPullRequest),
+    )
+
+    fetchedPages += 1
+    nextPageUrl = parseNextPageUrl(response.headers.get('link'))
+  }
+
+  return issues
 }
 
 async function request(url: string): Promise<unknown> {
+  const response = await requestResponse(url)
+  return response.json()
+}
+
+async function requestResponse(url: string): Promise<Response> {
   let response: Response
   try {
     response = await fetch(url, {
@@ -50,7 +68,29 @@ async function request(url: string): Promise<unknown> {
     throw new GitHubApiError(messageForStatus(response.status), response.status)
   }
 
-  return response.json()
+  return response
+}
+
+function parseNextPageUrl(linkHeader: string | null): string | null {
+  if (!linkHeader) {
+    return null
+  }
+
+  const links = linkHeader.split(',')
+
+  for (const link of links) {
+    const match = link.trim().match(/<([^>]+)>\s*;\s*rel="([^"]+)"/)
+    if (!match) {
+      continue
+    }
+
+    const [, url, rel] = match
+    if (rel === 'next') {
+      return url
+    }
+  }
+
+  return null
 }
 
 function messageForStatus(status: number) {
