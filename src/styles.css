@@ -248,6 +248,23 @@ h2 {
   padding: 0;
 }
 
+.repo-status {
+  margin-top: 0.35rem;
+  font-size: 0.82rem;
+}
+
+.repo-status--loading {
+  color: var(--muted);
+}
+
+.repo-status--success {
+  color: var(--green);
+}
+
+.repo-status--error {
+  color: var(--danger);
+}
+
 .panel-heading,
 .radar-heading {
   justify-content: space-between;

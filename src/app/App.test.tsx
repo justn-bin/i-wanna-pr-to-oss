@@ -70,6 +70,7 @@ describe('App', () => {
 
     expect(await screen.findByText('Make onboarding less cursed')).toBeInTheDocument()
     expect(screen.getAllByText('acme/radar').length).toBeGreaterThan(0)
+    expect(await within(screen.getByLabelText('Registered repositories')).findByText('2 issue candidates')).toBeInTheDocument()
 
     await user.selectOptions(screen.getByLabelText(/label filter/i), 'docs')
     expect(screen.getByText('Rust docs cleanup')).toBeInTheDocument()

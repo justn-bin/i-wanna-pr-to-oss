@@ -21,6 +21,25 @@ export function App() {
   const issues = issueQueries.flatMap((query) => query.data ?? [])
   const isLoadingIssues = issueQueries.some((query) => query.isLoading)
   const issueErrors = issueQueries.flatMap((query) => (query.error instanceof Error ? [query.error.message] : []))
+
+  const statusForQuery = (query: (typeof issueQueries)[number] | undefined) => {
+    if (!query || query.isLoading) {
+      return { tone: 'loading', text: 'Loading issues…' }
+    }
+
+    if (query.error instanceof Error) {
+      return { tone: 'error', text: query.error.message }
+    }
+
+    const issueCount = query.data?.length ?? 0
+    const label = issueCount === 1 ? 'issue candidate' : 'issue candidates'
+    return { tone: 'success', text: `${issueCount.toLocaleString()} ${label}` }
+  }
+
+  const repositoryIssueStatus = state.repositories.map((repository, index) => ({
+    repository,
+    status: statusForQuery(issueQueries[index]),
+  }))
   const rankedIssues = filterAndRankIssues(issues, state.filters, state.sort, state.hiddenIssueIds)
   const savedIssues = issues.filter((issue) => state.savedIssueIds.includes(issue.id))
   const savedRankedIssues = filterAndRankIssues(savedIssues, { ...defaultFilters, text: '' }, 'radar', [])
@@ -76,13 +95,18 @@ export function App() {
             {state.repositories.length === 0 ? (
               <p className="empty-copy">No repos yet. Add one like `microsoft/typescript` and let the radar start sweating.</p>
             ) : (
-              state.repositories.map((repo) => (
-                <div className="repo-pill" key={repo.fullName}>
+              repositoryIssueStatus.map(({ repository, status }) => (
+                <div className="repo-pill" key={repository.fullName}>
                   <div>
-                    <strong>{repo.fullName}</strong>
-                    <span>{repo.language ?? 'Unknown'} · {repo.stars.toLocaleString()} stars</span>
+                    <strong>{repository.fullName}</strong>
+                    <span>{repository.language ?? 'Unknown'} · {repository.stars.toLocaleString()} stars</span>
+                    <span className={`repo-status repo-status--${status.tone}`}>{status.text}</span>
                   </div>
-                  <button type="button" onClick={() => deleteRepository(repo.fullName)} aria-label={`Remove ${repo.fullName}`}>
+                  <button
+                    type="button"
+                    onClick={() => deleteRepository(repository.fullName)}
+                    aria-label={`Remove ${repository.fullName}`}
+                  >
                     <Trash2 size={16} />
                   </button>
                 </div>

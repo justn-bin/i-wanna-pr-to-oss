@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 
 const repoPayload = {
   id: 1,
@@ -11,7 +11,7 @@ const repoPayload = {
   archived: false,
 }
 
-const issuePayloads = [
+const issuePayloadsPageOne = [
   {
     id: 10,
     number: 7,
@@ -42,9 +42,40 @@ const issuePayloads = [
   },
 ]
 
+const issuePayloadsPageTwo = [
+  {
+    id: 12,
+    number: 9,
+    title: 'Page two regression fix',
+    html_url: 'https://github.com/acme/radar/issues/9',
+    labels: [{ name: 'bug' }],
+    user: { login: 'octocat' },
+    comments: 1,
+    created_at: '2026-01-01T00:00:00.000Z',
+    updated_at: new Date().toISOString(),
+    body: 'Follow-up issue from page 2.',
+    assignees: [],
+    locked: false,
+  },
+  {
+    id: 13,
+    number: 10,
+    title: 'PR disguised as issue',
+    html_url: 'https://github.com/acme/radar/issues/10',
+    labels: [{ name: 'help wanted' }],
+    user: { login: 'octocat' },
+    comments: 0,
+    created_at: '2026-01-01T00:00:00.000Z',
+    updated_at: new Date().toISOString(),
+    body: 'Should be filtered out by client-side PR filter.',
+    assignees: [],
+    locked: false,
+    pull_request: {},
+  },
+]
+
 test('MVP radar flow works with mocked GitHub API', async ({ page, context }) => {
-  await page.route('https://api.github.com/repos/acme/radar', (route) => route.fulfill({ json: repoPayload }))
-  await page.route('https://api.github.com/repos/acme/radar/issues?*', (route) => route.fulfill({ json: issuePayloads }))
+  await mockGithubRoutes(page)
 
   await page.goto('/')
   await expect(page.getByRole('heading', { name: /Stop wandering GitHub/i })).toBeVisible()
@@ -54,6 +85,8 @@ test('MVP radar flow works with mocked GitHub API', async ({ page, context }) =>
 
   await expect(page.getByText('Make onboarding less cursed')).toBeVisible()
   await expect(page.getByText('Rust docs cleanup')).toBeVisible()
+  await expect(page.getByText('Page two regression fix')).toBeVisible()
+  await expect(page.getByLabel('Registered repositories').getByText('3 issue candidates')).toBeVisible()
 
   await page.getByLabel(/label filter/i).selectOption('docs')
   await expect(page.getByText('Rust docs cleanup')).toBeVisible()
@@ -67,12 +100,30 @@ test('MVP radar flow works with mocked GitHub API', async ({ page, context }) =>
   await expect(page.getByLabel('Issue radar results').getByText('Make onboarding less cursed')).toBeHidden()
 
   const link = page.getByRole('link', { name: /Open on GitHub/i }).first()
-  await expect(link).toHaveAttribute('href', /https:\/\/github\.com\/acme\/radar\/issues\/8/)
+  await expect(link).toHaveAttribute('href', /https:\/\/github\.com\/acme\/radar\/issues\/(8|9)/)
 
   const mobilePage = await context.newPage()
   await mobilePage.setViewportSize({ width: 390, height: 844 })
-  await mobilePage.route('https://api.github.com/repos/acme/radar', (route) => route.fulfill({ json: repoPayload }))
-  await mobilePage.route('https://api.github.com/repos/acme/radar/issues?*', (route) => route.fulfill({ json: issuePayloads }))
+  await mockGithubRoutes(mobilePage)
   await mobilePage.goto('/')
   await expect(mobilePage.getByRole('heading', { name: /Stop wandering GitHub/i })).toBeVisible()
 })
+
+async function mockGithubRoutes(page: Page) {
+  await page.route('https://api.github.com/repos/acme/radar', (route) => route.fulfill({ json: repoPayload }))
+  await page.route('https://api.github.com/repos/acme/radar/issues?*', (route) => {
+    const url = new URL(route.request().url())
+    if (url.searchParams.get('page') === '2') {
+      return route.fulfill({ json: issuePayloadsPageTwo })
+    }
+
+    return route.fulfill({
+      json: issuePayloadsPageOne,
+      headers: {
+        Link: '<https://api.github.com/repos/acme/radar/issues?state=open&assignee=none&sort=updated&direction=desc&per_page=100&page=2>; rel="next", <https://api.github.com/repos/acme/radar/issues?state=open&assignee=none&sort=updated&direction=desc&per_page=100&page=2>; rel="last"',
+        'Access-Control-Allow-Origin': '*',
+        'Access-Control-Expose-Headers': 'Link',
+      },
+    })
+  })
+}
