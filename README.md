@@ -5,7 +5,8 @@ A lightweight OSS contribution radar for people who want to stop wandering GitHu
 ## What It Does
 
 - Registers public GitHub repositories by `owner/repo` or GitHub URL.
-- Fetches up to three pages of open public issues per registered repo, following GitHub REST pagination (`Link` header) while staying gentle on unauthenticated rate limits.
+- Supports GitHub OAuth sign-in through a small Bun API server that keeps access tokens out of the browser.
+- Fetches up to three pages of open public issues per registered repo through the API proxy, following GitHub REST pagination (`Link` header) while staying gentle on rate limits.
 - Filters out pull requests returned by GitHub issue endpoints.
 - Ranks issues with contribution-friendly signals like `good first issue`, `help wanted`, recent activity, no assignee, and low comments.
 - Filters by language, label, repo, recent activity, and search text.
@@ -30,10 +31,20 @@ A lightweight OSS contribution radar for people who want to stop wandering GitHu
 
 ```sh
 bun install
+bun run dev:api
 bun run dev
 ```
 
-Open the local Vite URL, add a repo like `microsoft/typescript`, then use the radar list to save, hide, filter, or open issues.
+Open the local Vite URL, add a repo like `microsoft/typescript`, then use the radar list to save, hide, filter, or open issues. GitHub sign-in is optional for local development unless you configure OAuth credentials.
+
+For GitHub OAuth, create an OAuth App and set these environment variables before running `bun run dev:api`:
+
+```sh
+GITHUB_CLIENT_ID=...
+GITHUB_CLIENT_SECRET=...
+GITHUB_OAUTH_REDIRECT_URI=http://127.0.0.1:8787/api/auth/github/callback
+APP_URL=http://127.0.0.1:5173
+```
 
 ## Verification
 
@@ -46,8 +57,8 @@ bun run e2e
 
 ## GitHub API Limits
 
-v0.1 calls the public GitHub REST API directly from the browser without login, including paginated issue reads via response `Link` headers. It caps issue fetching at three pages per repo so the app stays lightweight and avoids burning unauthenticated rate limits too aggressively. If API limits become a real product constraint, the next step is a small backend or Next.js migration for protected tokens and server-side caching.
+v0.1 routes only public GitHub repository metadata and issue reads through the local Bun API server. Signed-in users use an httpOnly session cookie, and the proxy never forwards OAuth bearer tokens to GitHub. Issue fetching is capped at three pages per repo so the app stays lightweight and avoids burning rate limits too aggressively.
 
 ## Scope
 
-This MVP is read-only and local-first. It does not create PRs, write to GitHub, solve issues with AI, sync accounts, or support private repositories.
+This MVP is read-only and local-first. It does not create PRs, write to GitHub, solve issues with AI, sync saved state across accounts, or support private repositories.
