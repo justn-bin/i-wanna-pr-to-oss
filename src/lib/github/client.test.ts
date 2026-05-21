@@ -64,8 +64,8 @@ const issuePullRequestPayload = {
 const requestedIssuePages: string[] = []
 
 const server = setupServer(
-  http.get('https://api.github.com/repos/acme/radar', () => HttpResponse.json(repoPayload)),
-  http.get('https://api.github.com/repos/acme/radar/issues', ({ request }) => {
+  http.get('*/api/github/repos/acme/radar', () => HttpResponse.json(repoPayload)),
+  http.get('*/api/github/repos/acme/radar/issues', ({ request }) => {
     const url = new URL(request.url)
     requestedIssuePages.push(url.searchParams.get('page') ?? '1')
 
@@ -123,7 +123,7 @@ describe('GitHub client', () => {
   })
 
   it('converts 404 and rate-limit failures into typed errors', async () => {
-    server.use(http.get('https://api.github.com/repos/acme/radar', () => new HttpResponse(null, { status: 404 })))
+    server.use(http.get('*/api/github/repos/acme/radar', () => new HttpResponse(null, { status: 404 })))
 
     await expect(validateRepository('acme', 'radar')).rejects.toMatchObject({
       status: 404,

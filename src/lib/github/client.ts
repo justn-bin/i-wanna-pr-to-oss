@@ -1,7 +1,7 @@
 import type { Issue, Repository } from '../../types/domain'
 import { githubIssuesSchema, githubRepoSchema, mapIssue, mapRepository } from '../schemas/github'
 
-const githubBaseUrl = 'https://api.github.com'
+const githubApiBasePath = '/api/github'
 const githubIssuePageLimit = 3
 
 export class GitHubApiError extends Error {
@@ -14,13 +14,13 @@ export class GitHubApiError extends Error {
 }
 
 export async function validateRepository(owner: string, name: string): Promise<Repository> {
-  const response = await request(`${githubBaseUrl}/repos/${owner}/${name}`)
+  const response = await request(apiUrl(`/repos/${owner}/${name}`).toString())
   const parsed = githubRepoSchema.parse(response)
   return mapRepository(parsed)
 }
 
 export async function fetchRepositoryIssues(repository: Repository): Promise<Issue[]> {
-  const initialUrl = new URL(`${githubBaseUrl}/repos/${repository.owner}/${repository.name}/issues`)
+  const initialUrl = apiUrl(`/repos/${repository.owner}/${repository.name}/issues`)
   initialUrl.searchParams.set('state', 'open')
   initialUrl.searchParams.set('assignee', 'none')
   initialUrl.searchParams.set('sort', 'updated')
@@ -71,6 +71,11 @@ async function requestResponse(url: string): Promise<Response> {
   return response
 }
 
+function apiUrl(path: string) {
+  const origin = typeof window === 'undefined' ? 'http://localhost' : window.location.origin
+  return new URL(`${githubApiBasePath}${path}`, origin)
+}
+
 function parseNextPageUrl(linkHeader: string | null): string | null {
   if (!linkHeader) {
     return null
@@ -86,11 +91,16 @@ function parseNextPageUrl(linkHeader: string | null): string | null {
 
     const [, url, rel] = match
     if (rel === 'next') {
-      return url
+      return proxiedGitHubUrl(url)
     }
   }
 
   return null
+}
+
+function proxiedGitHubUrl(gitHubUrl: string) {
+  const url = new URL(gitHubUrl)
+  return apiUrl(url.pathname + url.search).toString()
 }
 
 function messageForStatus(status: number) {

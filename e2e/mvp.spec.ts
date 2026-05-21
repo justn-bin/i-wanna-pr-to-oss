@@ -79,6 +79,7 @@ test('MVP radar flow works with mocked GitHub API', async ({ page, context }) =>
 
   await page.goto('/')
   await expect(page.getByRole('heading', { name: /Stop wandering GitHub/i })).toBeVisible()
+  await expect(page.getByRole('link', { name: /Sign in with GitHub/i })).toHaveAttribute('href', '/api/auth/github/start')
 
   await page.getByLabel(/add a repo/i).fill('acme/radar')
   await page.getByRole('button', { name: /track repo/i }).click()
@@ -110,8 +111,9 @@ test('MVP radar flow works with mocked GitHub API', async ({ page, context }) =>
 })
 
 async function mockGithubRoutes(page: Page) {
-  await page.route('https://api.github.com/repos/acme/radar', (route) => route.fulfill({ json: repoPayload }))
-  await page.route('https://api.github.com/repos/acme/radar/issues?*', (route) => {
+  await page.route('**/api/auth/me', (route) => route.fulfill({ json: { authenticated: false } }))
+  await page.route('**/api/github/repos/acme/radar', (route) => route.fulfill({ json: repoPayload }))
+  await page.route('**/api/github/repos/acme/radar/issues?*', (route) => {
     const url = new URL(route.request().url())
     if (url.searchParams.get('page') === '2') {
       return route.fulfill({ json: issuePayloadsPageTwo })
