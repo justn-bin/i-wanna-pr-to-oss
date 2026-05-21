@@ -49,8 +49,9 @@ const issuePayloads = [
 ]
 
 const server = setupServer(
-  http.get('https://api.github.com/repos/acme/radar', () => HttpResponse.json(repoPayload)),
-  http.get('https://api.github.com/repos/acme/radar/issues', () => HttpResponse.json(issuePayloads)),
+  http.get('*/api/auth/me', () => HttpResponse.json({ authenticated: false })),
+  http.get('*/api/github/repos/acme/radar', () => HttpResponse.json(repoPayload)),
+  http.get('*/api/github/repos/acme/radar/issues', () => HttpResponse.json(issuePayloads)),
 )
 
 beforeAll(() => server.listen())
@@ -64,6 +65,8 @@ describe('App', () => {
   it('adds a repo, displays issues, filters, saves, and hides', async () => {
     renderApp()
     const user = userEvent.setup()
+
+    expect(await screen.findByRole('link', { name: /sign in with github/i })).toHaveAttribute('href', '/api/auth/github/start')
 
     await user.type(screen.getByLabelText(/add a repo/i), 'acme/radar')
     await user.click(screen.getByRole('button', { name: /track repo/i }))

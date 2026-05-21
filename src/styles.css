@@ -136,6 +136,7 @@ h2 {
 }
 
 .hero-stats,
+.auth-strip,
 .control-grid,
 .filter-panel,
 .issue-grid {
@@ -146,6 +147,28 @@ h2 {
 .hero-stats {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   margin-top: 2rem;
+}
+
+.auth-strip {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 1rem;
+}
+
+.auth-strip a,
+.auth-strip button {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  min-height: 2.5rem;
+  padding: 0.72rem 1rem;
+  text-decoration: none;
+}
+
+.auth-strip a {
+  background: rgba(247, 240, 220, 0.08);
+  color: var(--paper);
 }
 
 .hero-stats div {

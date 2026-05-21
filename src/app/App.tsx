@@ -1,8 +1,9 @@
-import { useQueries } from '@tanstack/react-query'
+import { useQuery, useQueryClient, useQueries } from '@tanstack/react-query'
 import { RefreshCw, Trash2 } from 'lucide-react'
 import { IssueFilters } from '../features/filters/IssueFilters'
 import { IssueCard } from '../features/issues/IssueCard'
 import { RepositoryForm } from '../features/repositories/RepositoryForm'
+import { fetchAuthSession, logout } from '../lib/auth/client'
 import { fetchRepositoryIssues } from '../lib/github/client'
 import { filterAndRankIssues } from '../lib/ranking/rank-issues'
 import { defaultFilters, removeRepository, resetLocalState, setFilters, setSort, toggleIssueId, upsertRepository } from '../lib/storage/local-state'
@@ -11,6 +12,8 @@ import { useLocalState } from './use-local-state'
 
 export function App() {
   const [state, setState] = useLocalState()
+  const queryClient = useQueryClient()
+  const authQuery = useQuery({ queryKey: ['auth-session'], queryFn: fetchAuthSession })
   const issueQueries = useQueries({
     queries: state.repositories.map((repository) => ({
       queryKey: ['issues', repository.fullName],
@@ -67,6 +70,11 @@ export function App() {
     setState((current) => ({ ...current, hiddenIssueIds: [] }))
   }
 
+  async function signOut() {
+    await logout()
+    await queryClient.invalidateQueries({ queryKey: ['auth-session'] })
+  }
+
   function resetAll() {
     resetLocalState()
     window.location.reload()
@@ -80,6 +88,18 @@ export function App() {
         <p>
           Register public repositories, surface beginner-friendly issues, hide the noise, and keep the promising leads on your local radar.
         </p>
+        <div className="auth-strip" aria-label="GitHub authentication">
+          {authQuery.data?.authenticated ? (
+            <>
+              <a href={authQuery.data.user.htmlUrl} target="_blank" rel="noreferrer">
+                Signed in as {authQuery.data.user.login}
+              </a>
+              <button type="button" onClick={signOut}>Sign out</button>
+            </>
+          ) : (
+            <a className="auth-button" href="/api/auth/github/start">Sign in with GitHub</a>
+          )}
+        </div>
         <div className="hero-stats" aria-label="Radar summary">
           <Stat label="Repos" value={state.repositories.length.toString()} />
           <Stat label="Issues" value={issues.length.toString()} />
